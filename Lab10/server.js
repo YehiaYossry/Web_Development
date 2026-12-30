@@ -17,3 +17,8 @@ if (MONGO_URI) {
 }
 
 app.listen(PORT, '0.0.0.0', () => console.log(`Listening on ${PORT}`));
+
+// Node runs as PID 1 in the container, so it must handle Ctrl+C and docker stop itself
+for (const signal of ['SIGINT', 'SIGTERM']) {
+    process.on(signal, () => process.exit(0));
+}
