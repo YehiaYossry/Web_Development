@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Lab10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Lab10/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - name: Docker build check
+        run: docker build -t first-time .
+      - name: Docker run check
+        run: |
+          docker run -d -p 5000:5000 --name api first-time
+          curl --fail --retry 10 --retry-delay 1 --retry-all-errors http://localhost:5000/api/health
+          docker rm -f api
+      - name: Docker Compose check
+        run: |
+          docker compose up --build -d
+          curl --fail --retry 10 --retry-delay 2 --retry-all-errors http://localhost:5000/api/health
+          curl --fail -X POST -H 'Content-Type: application/json' -d '{"title":"CI","author":"Bot"}' http://localhost:5000/books
+          curl --fail http://localhost:5000/books | grep '"CI"'
+      - name: Compose logs
+        if: failure()
+        run: docker compose logs
